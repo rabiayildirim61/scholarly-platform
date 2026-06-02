@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html class="light" lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Scholarly - Akademik Eşleşme ve Sohbet Platformu</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            line-height: 1;
+        }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            -webkit-font-smoothing: antialiased;
+        }
+        .page-view {
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+        .page-hidden {
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            position: absolute;
+            width: 100%;
+            visibility: hidden;
+        }
+        .chat-scroll::-webkit-scrollbar { width: 4px; }
+        .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+        .chat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .loading-spinner { animation: rotate 2s linear infinite; }
+        @keyframes rotate { 100% { transform: rotate(360deg); } }
+    </style>
+    <script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              colors: {
+                "primary-container": "#002147",
+                "primary": "#000a1e",
+                "secondary": "#505f76",
+                "background": "#f7f9fb",
+                "surface-container-lowest": "#ffffff",
+                "outline-variant": "#c4c6cf",
+                "secondary-container": "#d0e1fb"
+              }
+            },
+          },
+        }
+    </script>
+</head>
+<body class="bg-background text-primary min-h-screen flex flex-col antialiased">
+
+<header class="w-full bg-white border-b border-outline-variant sticky top-0 z-50 backdrop-blur-md bg-white/90">
+    <div class="flex items-center justify-between px-6 h-16 w-full max-w-[1280px] mx-auto">
+        <div class="flex items-center gap-4">
+            <button id="global-back-btn" class="p-2 hover:bg-slate-100 rounded-full text-secondary hover:text-primary transition-all duration-200 hidden">
+                <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <h1 class="text-2xl font-bold tracking-tight text-primary-container flex items-center gap-2 cursor-pointer" id="logo-click">
+                <span class="material-symbols-outlined text-3xl text-primary-container">school</span>Scholarly
+            </h1>
+        </div>
+        <div id="nav-badge" class="flex items-center gap-4 text-xs font-semibold text-secondary bg-slate-100 px-3 py-1.5 rounded-full">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="nav-network-text">Yıldız Teknik Üniversitesi Ağı</span>
+            </div>
+            <button id="logout-btn" class="hidden text-red-600 hover:text-red-800 font-bold ml-2 border-l pl-2 border-slate-300">Çıkış Yap</button>
+        </div>
+    </div>
+</header>
+
+<main id="view-auth" class="page-view flex-grow flex items-center justify-center p-4 md:p-8">
+    <div class="w-full max-w-[1000px] bg-white border border-outline-variant rounded-xl overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-2 min-h-[500px]">
+        <div class="hidden lg:flex flex-col justify-between p-10 bg-primary-container text-white">
+            <div>
+                <h2 class="text-3xl font-bold mb-4">Akademik Kampüse Adım Atın</h2>
+                <p class="opacity-80">Yıldız Teknik Üniversitesi e-posta adresinizle giriş yaparak kütüphane, ders destek ve akademik ağ sistemine hızlıca erişin.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-medium">YTÜ Akademisyen ve Öğrenci Özel Platformu</span>
+            </div>
+        </div>
+
+        <div class="p-8 md:p-12 bg-white flex flex-col justify-center">
+            <div class="flex border-b border-outline-variant mb-6 p-1 bg-slate-50 rounded-lg">
+                <button id="tab-student" class="flex-1 py-2.5 text-sm font-bold text-center rounded-md bg-white border shadow-sm text-primary-container transition-all flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-[18px]">school</span>Öğrenci Girişi
+                </button>
+                <button id="tab-faculty" class="flex-1 py-2.5 text-sm font-semibold text-center rounded-md text-secondary hover:text-primary transition-all flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-[18px]">co_present</span>Akademisyen Girişi
+                </button>
+            </div>
+
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-primary mb-2" id="auth-title">Öğrenci Girişi</h2>
+                <p class="text-sm text-secondary" id="auth-subtitle">YTÜ öğrenci mailiniz ve şifrenizle devam edin.</p>
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+                <div class="space-y-1">
+                    <label id="email-label" class="text-sm font-semibold text-primary">Okul E-postası</label>
+                    <input id="email" type="email" placeholder="isim@std.yildiz.edu.tr" required class="w-full h-12 px-4 border border-outline-variant rounded focus:ring-0 focus:border-primary-container outline-none transition-all"/>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-sm font-semibold text-primary">Şifre</label>
+                    <div class="relative">
+                        <input id="password" type="password" placeholder="••••••••" required class="w-full h-12 px-4 border border-outline-variant rounded focus:ring-0 focus:border-primary-container outline-none transition-all"/>
+                        <button type="button" id="pass-toggle-btn" class="absolute right-3 top-3 text-secondary hover:text-primary">
+                            <span class="material-symbols-outlined text-[20px]" id="pass-toggle">visibility</span>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full h-12 bg-primary-container text-white font-bold rounded shadow-sm hover:bg-black transition-all flex items-center justify-center gap-2">
+                    <span id="submit-btn-text">Giriş Yap / Devam Et</span>
+                    <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+                </button>
+            </form>
+
+            <div class="mt-6 text-center border-t pt-4 border-outline-variant">
+                <p class="text-xs text-secondary">
+                    * Güvenliğiniz için sadece resmi <span class="font-bold">yildiz.edu.tr</span> uzantılı e-posta adresleri kabul edilmektedir.
+                </p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<main id="view-profile" class="page-view flex-grow w-full max-w-[1280px] mx-auto px-6 py-8 page-hidden">
+    <div class="mb-6 max-w-2xl mx-auto">
+        <h2 class="text-3xl font-bold text-primary mb-2" id="profile-main-title">Profil Detaylarınızı Girin</h2>
+        <p class="text-base text-secondary" id="profile-main-subtitle">Sistemin sizi doğru kişilerle eşleştirebilmesi için lütfen aşağıdaki alanları doldurun.</p>
+    </div>
+
+    <div class="bg-white border border-outline-variant rounded-xl p-6 md:p-10 max-w-3xl mx-auto shadow-sm">
+        <form class="space-y-6" id="profile-form">
+            <div class="flex flex-col space-y-2">
+                <label id="profile-name-label" class="text-sm font-semibold">Ad Soyad</label>
+                <input id="profile-full-name" required class="w-full px-4 py-3 bg-background rounded border border-outline-variant focus:border-primary-container outline-none transition-all text-sm" placeholder="Ahmet Yılmaz" type="text"/>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="flex flex-col space-y-2" id="student-no-container">
+                    <label id="number-label" class="text-sm font-semibold">Öğrenci Numarası</label>
+                    <input id="student-no" required class="w-full px-4 py-3 bg-background rounded border border-outline-variant focus:border-primary-container outline-none transition-all text-sm" placeholder="Örn: 202101001" type="text"/>
+                </div>
+                <div class="flex flex-col space-y-2">
+                    <label class="text-sm font-semibold">Bölüm / Anabilim Dalı</label>
+                    <select id="department" required class="w-full px-4 py-3 bg-background rounded border border-outline-variant focus:border-primary-container outline-none transition-all text-sm">
+                        <option value="">Seçiniz</option>
+                        <option value="Bilgisayar Mühendisliği" selected>Bilgisayar Mühendisliği</option>
+                        <option value="İktisat">İktisat</option>
+                        <option value="Mimarlık">Mimarlık</option>
+                        <option value="Elektrik Mühendisliği">Elektrik Mühendisliği</option>
+                        <option value="Matematik">Matematik</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="section-grade" class="flex flex-col space-y-3">
+                <label class="text-sm font-semibold">Sınıf</label>
+                <div class="grid grid-cols-4 gap-4">
+                    <label class="cursor-pointer">
+                        <input class="hidden peer" name="grade" type="radio" value="1"/>
+                        <div class="text-center py-2.5 border border-outline-variant rounded cursor-pointer peer-checked:bg-primary-container peer-checked:text-white font-semibold transition-all bg-white hover:bg-slate-50">1</div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input class="hidden peer" name="grade" type="radio" value="2"/>
+                        <div class="text-center py-2.5 border border-outline-variant rounded cursor-pointer peer-checked:bg-primary-container peer-checked:text-white font-semibold transition-all bg-white hover:bg-slate-50">2</div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input class="hidden peer" name="grade" type="radio" value="3" checked/>
+                        <div class="text-center py-2.5 border border-outline-variant rounded cursor-pointer peer-checked:bg-primary-container peer-checked:text-white font-semibold transition-all bg-white hover:bg-slate-50">3</div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input class="hidden peer" name="grade" type="radio" value="4"/>
+                        <div class="text-center py-2.5 border border-outline-variant rounded cursor-pointer peer-checked:bg-primary-container peer-checked:text-white font-semibold transition-all bg-white hover:bg-slate-50">4</div>
+                    </label>
+                </div>
+            </div>
+
+            <div id="section-courses-wrapper" class="space-y-3">
+                <label id="course-input-label" class="text-sm font-semibold block">Takviye Almak İstediğiniz Dersler</label>
+                <div class="relative">
+                    <input id="course-tag-input" class="w-full px-4 py-3 bg-background rounded border border-outline-variant focus:border-primary-container outline-none text-sm" placeholder="Ders ismi yazıp Enter'a veya virgüle basın"/>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1" id="course-badge-list"></div>
+            </div>
+
+            <div id="section-hours" class="hidden flex flex-col space-y-2 pt-2">
+                <label class="text-sm font-semibold">Haftalık Ayırabileceğiniz Danışmanlık Saati</label>
+                <div class="flex items-center gap-4">
+                    <input id="weekly-hours" class="flex-grow accent-primary-container h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" max="20" min="1" type="range" value="5"/>
+                    <span id="hours-display" class="text-xl font-bold text-primary-container w-20 text-right">5 Saat</span>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-outline-variant">
+                <button id="profile-submit-btn" class="w-full bg-primary-container text-white py-4 rounded-lg text-lg font-bold hover:bg-primary transition-all shadow-md" type="submit">
+                    Kaydet ve Akademik Paneli Aç
+                </button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<main id="view-matching" class="page-view flex max-w-[1280px] mx-auto w-full page-hidden">
+    <aside class="hidden lg:flex flex-col h-[calc(100vh-64px)] w-64 sticky top-16 bg-white border-r border-outline-variant py-4 px-4">
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center gap-4 px-4 py-3 bg-secondary-container text-primary font-semibold rounded-xl cursor-pointer" id="menu-match-trigger">
+                <span class="material-symbols-outlined">analytics</span>
+                <span>Eşleştirme Motoru</span>
+            </div>
+            <div class="flex items-center gap-4 px-4 py-3 text-secondary font-medium rounded-xl hover:bg-slate-50 cursor-pointer" id="menu-notes-trigger">
+                <span class="material-symbols-outlined">description</span>
+                <span>Ders Notu Havuzu</span>
+            </div>
+            <div class="flex items-center gap-4 px-4 py-3 text-secondary font-medium rounded-xl hover:bg-slate-50 cursor-pointer" id="menu-chat-trigger">
+                <span class="material-symbols-outlined">chat</span>
+                <span>Canlı Sohbet Odası</span>
+            </div>
+        </div>
+    </aside>
+
+    <section class="flex-1 px-8 py-8 min-w-0">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-primary mb-2">Akıllı Eşleştirme Motoru</h1>
+                <p class="text-gray-600">Sistem, havuzdaki akademisyenler ve öğrencilerin ortak ders durumlarını dinamik olarak analiz eder (Hoca-Hoca ve Hoca-Öğrenci uyumu dahildir).</p>
+            </div>
+            <button id="recalculate-btn" class="bg-primary-container text-white px-5 py-3 rounded-xl flex items-center gap-2 hover:bg-black transition-all font-semibold shadow-md whitespace-nowrap self-start md:self-auto">
+                <span class="material-symbols-outlined text-sm" id="sync-icon">sync</span>
+                Eşleştirmeleri Yeniden Hesapla
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="p-6 bg-white border border-outline-variant rounded-xl shadow-sm">
+                <p class="text-gray-500 text-xs uppercase font-bold mb-1">Bulunan Eşleşme</p>
+                <p class="text-3xl font-bold text-primary" id="stat-pending">0</p>
+            </div>
+            <div class="p-6 bg-white border border-outline-variant rounded-xl shadow-sm">
+                <p class="text-gray-500 text-xs uppercase font-bold mb-1">Ortalama Uyum</p>
+                <p class="text-3xl font-bold text-blue-700" id="stat-avg">%0</p>
+            </div>
+            <div class="p-6 bg-white border border-outline-variant rounded-xl shadow-sm">
+                <p class="text-gray-500 text-xs uppercase font-bold mb-1">Sistem Durumu</p>
+                <p class="text-xl font-bold text-green-600 flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block animate-pulse"></span>Aktif / Bulut
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-white border border-outline-variant rounded-xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 border-b border-outline-variant text-sm text-gray-600 font-bold">
+                            <th class="px-6 py-4">Kullanıcı A</th>
+                            <th class="px-6 py-4">Kullanıcı B (Eşleşen Kişi)</th>
+                            <th class="px-6 py-4">Ortak Eşleşen Ders</th>
+                            <th class="px-6 py-4">Uyum Skoru</th>
+                            <th class="px-6 py-4 text-right">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="match-table-body" class="divide-y divide-outline-variant">
+                        <tr>
+                            <td colspan="5" class="px-6 py-10 text-center text-gray-400 italic">
+                                Veriler yükleniyor...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<main id="view-notes" class="page-view flex max-w-[1280px] mx-auto w-full page-hidden">
+    <aside class="hidden lg:flex flex-col h-[calc(100vh-64px)] w-64 sticky top-16 bg-white border-r border-outline-variant py-4 px-4">
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center gap-4 px-4 py-3 text-secondary font-medium rounded-xl hover:bg-slate-50 cursor-pointer" id="menu-match-trigger-2">
+                <span class="material-symbols-outlined">analytics</span>
+                <span>Eşleştirme Motoru</span>
+            </div>
+            <div class="flex items-center gap-4 px-4 py-3 bg-secondary-container text-primary font-semibold rounded-xl cursor-pointer" id="menu-notes-trigger-2">
+                <span class="material-symbols-outlined">description</span>
+                <span>Ders Notu Havuzu</span>
+            </div>
+            <div class="flex items-center gap-4 px-4 py-3 text-secondary font-medium rounded-xl hover:bg-slate-50 cursor-pointer" id="menu-chat-trigger-2">
+                <span class="material-symbols-outlined">chat</span>
+                <span>Canlı Sohbet Odası</span>
+            </div>
+        </div>
+    </aside>
+
+    <section class="flex-1 px-8 py-8 min-w-0">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-primary mb-2">Ders Notu Paylaşım Havuzu</h1>
+                <p class="text-gray-600">Aldığınız veya verdiğiniz derslere ait kaynakları paylaşabilir, yüklenen notları inceleyebilirsiniz.</p>
+            </div>
+            <button id="add-note-btn" class="bg-primary-container text-white px-5 py-3 rounded-xl flex items-center gap-2 hover:bg-black transition-all font-semibold shadow-md whitespace-nowrap">
+                <span class="material-symbols-outlined text-sm">add</span>
+                Yeni Ders Notu Yükle
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="notes-grid-container">
+        </div>
+    </section>
+</main>
+
+<main id="view-chat" class="page-view flex flex-1 w-full max-w-[1280px] mx-auto overflow-hidden page-hidden bg-white border-x border-b border-outline-variant h-[calc(100vh-64px)]">
+    <aside class="w-80 border-r border-outline-variant bg-white flex flex-col hidden md:flex">
+        <div class="p-4 border-b border-outline-variant">
+            <h2 class="text-lg font-bold text-primary mb-3">Mesajlaşmalarım</h2>
+            <input type="text" placeholder="Ara..." class="w-full px-3 py-2 bg-[#f2f4f6] border-none rounded-lg text-sm focus:ring-1 focus:ring-primary-container"/>
+        </div>
+        <div class="flex-1 overflow-y-auto chat-scroll" id="peer-list-container"></div>
+    </aside>
+
+    <section class="flex-1 flex flex-col bg-[#f7f9fb]">
+        <div class="h-16 bg-white border-b border-outline-variant flex items-center justify-between px-6">
+            <div class="flex items-center gap-3">
+                <button id="chat-back-to-panel-btn" class="mr-2 p-2 hover:bg-slate-100 rounded-full text-secondary hover:text-primary transition-all flex items-center justify-center">
+                    <span class="material-symbols-outlined">arrow_back</span>
+                </button>
+                <div class="w-10 h-10 rounded-full bg-primary-container text-white flex items-center justify-center font-bold text-sm" id="chat-avatar">A</div>
+                <div>
+                    <h2 class="font-bold text-primary" id="chat-partner-name">Sohbet Seçilmedi</h2>
+                    <span class="text-[10px] text-green-600 font-bold flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 bg-green-600 rounded-full animate-pulse"></span> Çevrimiçi
+                    </span>
+                </div>
+            </div>
+            <button id="modal-open-btn" class="bg-primary-container text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-primary transition-all flex items-center gap-2 shadow-sm">
+                <span class="material-symbols-outlined text-sm">calendar_add_on</span>
+                Randevu Planla
+            </button>
+        </div>
+
+        <div id="chat-messages" class="flex-1 overflow-y-auto chat-scroll p-6 flex flex-col gap-4">
+            <div class="text-center text-slate-400 my-auto italic text-sm">Sohbeti başlatmak için bir kullanıcı seçin.</div>
+        </div>
+
+        <div class="p-4 bg-white border-t border-outline-variant">
+            <form id="message-form" class="max-w-4xl mx-auto flex items-center gap-4">
+                <input type="text" id="message-input" placeholder="Mesajınızı buraya yazın..." class="flex-1 border-none bg-[#f2f4f6] rounded-xl px-4 py-3 text-sm focus:ring-1 focus:ring-primary-container" autocomplete="off"/>
+                <button type="submit" class="w-12 h-12 bg-primary-container text-white rounded-xl flex items-center justify-center hover:bg-primary shadow-md transition-all">
+                    <span class="material-symbols-outlined">send</span>
+                </button>
+            </form>
+        </div>
+    </section>
+</main>
+
+<div id="appointment-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm hidden">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden transform transition-all">
+        <div class="bg-primary-container p-6 text-white flex justify-between items-center">
+            <h3 class="text-xl font-bold">Çalışma / Mülakat Randevusu</h3>
+            <button id="modal-close-btn" class="hover:bg-white/10 rounded-full p-1 flex items-center justify-center">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <form id="appointment-form" class="p-6 space-y-4">
+            <div>
+                <label class="block block text-xs font-bold text-secondary uppercase mb-1">Tarih</label>
+                <input type="date" id="app-date" required class="w-full border-outline-variant rounded-lg focus:ring-primary-container"/>
+            </div>
+            <div>
+                <label class="block block text-xs font-bold text-secondary uppercase mb-1">Saat</label>
+                <input type="time" id="app-time" required class="w-full border-outline-variant rounded-lg focus:ring-primary-container"/>
+            </div>
+            <div>
+                <label class="block block text-xs font-bold text-secondary uppercase mb-1">Konum</label>
+                <select id="app-location" class="w-full border-outline-variant rounded-lg focus:ring-primary-container text-sm">
+                    <option value="YTÜ Merkez Kütüphanesi">YTÜ Merkez Kütüphanesi</option>
+                    <option value="Çevrimiçi Görüşme (Teams/Zoom)">Çevrimiçi Görüşme (Teams/Zoom)</option>
+                    <option value="Akademisyen Ofisi">Akademisyen Ofisi</option>
+                </select>
+            </div>
+            <button type="submit" class="w-full bg-primary-container text-white py-3 rounded-xl font-bold hover:bg-primary transition-all mt-4">
+                Onayla ve Gönder
+            </button>
+        </form>
+    </div>
+</div>
+
+<div id="note-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm hidden">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden transform transition-all">
+        <div class="bg-primary-container p-6 text-white flex justify-between items-center">
+            <h3 class="text-xl font-bold">Yeni Ders Notu Ekle</h3>
+            <button id="note-modal-close-btn" class="hover:bg-white/10 rounded-full p-1 flex items-center justify-center">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <form id="note-form" class="p-6 space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-secondary uppercase mb-1">Ders Adı</label>
+                <input type="text" id="note-course-name" placeholder="Örn: Veri Yapıları" required class="w-full border-outline-variant rounded-lg focus:ring-primary-container text-sm"/>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-secondary uppercase mb-1">Not Başlığı / Açıklama</label>
+                <input type="text" id="note-title" placeholder="Örn: Vize Öncesi Özet Ders Notu" required class="w-full border-outline-variant rounded-lg focus:ring-primary-container text-sm"/>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-secondary uppercase mb-1">Doküman / İndirme Linki (Drive, Dropbox vb.)</label>
+                <input type="url" id="note-link" placeholder="https://drive.google.com/..." required class="w-full border-outline-variant rounded-lg focus:ring-primary-container text-sm"/>
+            </div>
+            <button type="submit" class="w-full bg-primary-container text-white py-3 rounded-xl font-bold hover:bg-primary transition-all mt-4">
+                Dokümanı Havuza Ekle
+            </button>
+        </form>
+    </div>
+</div>
+
+<footer class="bg-white border-t border-outline-variant w-full mt-auto" id="global-footer">
+    <div class="flex flex-col md:flex-row justify-between items-center py-4 px-6 w-full max-w-[1280px] mx-auto">
+        <div class="font-bold text-primary-container text-sm">Scholarly</div>
+        <p class="text-xs text-secondary">©️ 2026 Scholarly Akademik Ağ. Tüm hakları saklıdır.</p>
+    </div>
+</footer>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, updateDoc, getDoc, collection, getDocs, addDoc, onSnapshot, query, orderBy, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_PROJECT.firebaseapp.com",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_PROJECT.appspot.com",
+        messagingSenderId: "YOUR_SENDER_ID",
+        appId: "YOUR_APP_ID"
+    };
+
+    let auth = null, db = null, isFirebaseReady = false;
+    try {
+        if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY") {
+            const app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            isFirebaseReady = true;
+        }
+    } catch (e) { console.error("Firebase simülasyon modunda çalışıyor.", e); }
+
+    // --- SİSTEM STATE BELLEĞİ ---
+    let authUserType = 'student'; 
+    let currentUser = { uid: "local_user_id", full_name: "Test Kullanıcı", email: "test@std.yildiz.edu.tr", role: "student", courses: [] };
+    let dynamicCourseList = ["Matematik II", "Veri Yapıları", "Bilgisayar Ağları"]; 
+    let allUsersFromDatabase = [];
+    let currentCalculatedMatches = [];
+    let chatActivePartner = null;
+    let unsubscribeChat = null;
+
+    // Local Mod İçin Örnek Hafıza Verileri
+    let localMockMessages = [];
+    let localMockNotes = [
+        { id: "note_1", course: "Veri Yapıları", title: "Ağaçlar ve Graf Teorisi Özet Notları", sender: "Prof. Dr. Elif Çetin", link: "https://drive.google.com" },
+        { id: "note_2", course: "Matematik II", title: "Katlı İntegraller Çıkmış Sorular çözümü", sender: "Doç. Dr. Murat Yılmaz", link: "https://drive.google.com" }
+    ];
+
+    // --- KULLANICI OTURUM KONTROLÜ (AUTH LISTEN) ---
+    if (isFirebaseReady) {
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                document.getElementById('logout-btn').classList.remove('hidden');
+                const userDoc = await getDoc(doc(db, "users", user.uid));
+                if (userDoc.exists()) {
+                    currentUser = userDoc.data();
+                    currentUser.uid = user.uid;
+                    await fetchAllUsersAndMatch();
+                } else {
+                    currentUser.uid = user.uid;
+                    currentUser.email = user.email;
+                    showPage('view-profile');
+                }
+            } else {
+                document.getElementById('logout-btn').classList.add('hidden');
+                showPage('view-auth');
+            }
+        });
+    }
+
+    // --- SAYFA GEÇİŞ MOTORU ---
+    const showPage = (pageId) => {
+        document.querySelectorAll('.page-view').forEach(p => p.classList.add('page-hidden'));
+        const activePage = document.getElementById(pageId);
+        if(activePage) activePage.classList.remove('page-hidden');
+        
+        const backBtn = document.getElementById('global-back-btn');
+        const footer = document.getElementById('global-footer');
+
+        if(pageId === 'view-auth') {
+            backBtn.classList.add('hidden');
+            footer.classList.remove('hidden');
+        } else if(pageId === 'view-profile') {
+            backBtn.classList.remove('hidden');
+            footer.classList.remove('hidden');
+        } else {
+            backBtn.classList.add('hidden');
+            if(pageId === 'view-chat') footer.classList.add('hidden');
+            else footer.classList.remove('hidden');
+        }
+    };
+
+    document.getElementById('global-back-btn').addEventListener('click', () => showPage('view-auth'));
+    document.getElementById('logo-click').addEventListener('click', () => {
+        if(currentUser && currentUser.uid) showPage('view-matching');
+        else showPage('view-auth');
+    });
+
+    // SOHBETTEN GERİ PANEL EKRANINA DÖNME AKIŞI (YENİ EKLENDİ)
+    document.getElementById('chat-back-to-panel-btn').addEventListener('click', () => {
+        showPage('view-matching');
+    });
+
+    // --- SEKME (TAB) DEĞİŞİM MOTORU ---
+    const updateAuthTabUI = (type) => {
+        authUserType = type;
+        const studentTab = document.getElementById('tab-student');
+        const facultyTab = document.getElementById('tab-faculty');
+        const emailInput = document.getElementById('email');
+
+        if (type === 'student') {
+            studentTab.className = "flex-1 py-2.5 text-sm font-bold text-center rounded-md bg-white border shadow-sm text-primary-container transition-all flex items-center justify-center gap-2";
+            facultyTab.className = "flex-1 py-2.5 text-sm font-semibold text-center rounded-md text-secondary hover:text-primary transition-all flex items-center justify-center gap-2";
+            document.getElementById('auth-title').innerText = "Öğrenci Girişi";
+            document.getElementById('auth-subtitle').innerText = "YTÜ öğrenci mailiniz ve şifrenizle devam edin.";
+            emailInput.placeholder = "isim@std.yildiz.edu.tr";
+        } else {
+            facultyTab.className = "flex-1 py-2.5 text-sm font-bold text-center rounded-md bg-white border shadow-sm text-primary-container transition-all flex items-center justify-center gap-2";
+            studentTab.className = "flex-1 py-2.5 text-sm font-semibold text-center rounded-md text-secondary hover:text-primary transition-all flex items-center justify-center gap-2";
+            document.getElementById('auth-title').innerText = "Akademisyen Girişi";
+            document.getElementById('auth-subtitle').innerText = "Kurumsal akademisyen mailiniz ve şifrenizle devam edin.";
+            emailInput.placeholder = "isim@yildiz.edu.tr";
+        }
+    };
+
+    document.getElementById('tab-student').addEventListener('click', () => updateAuthTabUI('student'));
+    document.getElementById('tab-faculty').addEventListener('click', () => updateAuthTabUI('faculty'));
+
+    // --- ŞİFRE GÖSTER GİZLE ---
+    document.getElementById('pass-toggle-btn').addEventListener('click', () => {
+        const passInput = document.getElementById('password');
+        const icon = document.getElementById('pass-toggle');
+        if(passInput.type === 'password') {
+            passInput.type = 'text';
+            icon.innerText = 'visibility_off';
+        } else {
+            passInput.type = 'password';
+            icon.innerText = 'visibility';
+        }
+    });
+
+    // --- ÇIKIŞ YAPMA ---
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+        if(isFirebaseReady) {
+            await signOut(auth);
+            currentUser = { uid: "local_user_id", full_name: "", email: "", role: "student", courses: [] };
+            showPage('view-auth');
+        }
+    });
+
+    // --- 1. AŞAMA FORM GÖNDERME ---
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const emailVal = document.getElementById('email').value.trim();
+        const passVal = document.getElementById('password').value;
+
+        if(authUserType === 'student' && !emailVal.endsWith('@std.yildiz.edu.tr')) {
+            alert('Lütfen geçerli bir öğrenci e-postası giriniz! Örn: isim@std.yildiz.edu.tr');
+            return;
+        }
+        if(authUserType === 'faculty') {
+            if(!emailVal.endsWith('@yildiz.edu.tr') || emailVal.includes('@std.')) {
+                alert('Lütfen geçerli bir akademisyen e-postası giriniz! Örn: isim@yildiz.edu.tr');
+                return;
+            }
+        }
+
+        if (isFirebaseReady) {
+            try {
+                const res = await createUserWithEmailAndPassword(auth, emailVal, passVal);
+                currentUser.uid = res.user.uid;
+            } catch(err) {
+                try {
+                    const res = await signInWithEmailAndPassword(auth, emailVal, passVal);
+                    currentUser.uid = res.user.uid;
+                } catch(e2) { alert("Kimlik doğrulama hatası oluştu."); return; }
+            }
+        } else {
+            currentUser.uid = "sim_user_" + Math.random().toString(36).substr(2, 5);
+        }
+
+        currentUser.email = emailVal;
+        currentUser.role = authUserType;
+
+        const studentNoInput = document.getElementById('student-no');
+        const studentNoContainer = document.getElementById('student-no-container');
+        const deptSelect = document.getElementById('department');
+        
+        if (authUserType === 'student') {
+            document.getElementById('profile-main-title').innerText = "Öğrenci Profilini Tamamla";
+            document.getElementById('profile-name-label').innerText = "Öğrenci Ad Soyad";
+            document.getElementById('number-label').innerText = "Öğrenci Numarası *";
+            studentNoContainer.classList.remove('hidden');
+            studentNoInput.placeholder = "Örn: 202101001";
+            studentNoInput.setAttribute('required', 'required');
+            deptSelect.setAttribute('required', 'required');
+            
+            document.getElementById('section-grade').classList.remove('hidden');
+            document.getElementById('course-input-label').innerText = "Takviye Almak (Eşleşmek) İstediğiniz Dersler";
+            document.getElementById('section-hours').classList.add('hidden');
+            dynamicCourseList = ["Veri Yapıları", "Matematik II"];
+        } else {
+            document.getElementById('profile-main-title').innerText = "Akademisyen Profilini Tamamla";
+            document.getElementById('profile-name-label').innerText = "Unvan, Ad Soyad";
+            studentNoContainer.classList.add('hidden'); 
+            studentNoInput.removeAttribute('required');
+            studentNoInput.value = "";
+            deptSelect.setAttribute('required', 'required');
+            
+            document.getElementById('section-grade').classList.add('hidden');
+            document.getElementById('course-input-label').innerText = "Vermeyi Planladığınız (Uzman Olduğunuz) Dersler";
+            document.getElementById('section-hours').classList.remove('hidden');
+            dynamicCourseList = ["Veri Yapıları", "Bilgisayar Ağları"];
+        }
+
+        renderBadges();
+        showPage('view-profile');
+    });
+
+    // --- ETİKET (BADGE) YÖNETİMİ ---
+    const renderBadges = () => {
+        const container = document.getElementById('course-badge-list');
+        container.innerHTML = "";
+        dynamicCourseList.forEach((item, idx) => {
+            const b = document.createElement('div');
+            b.className = "bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-full flex items-center gap-2 text-xs font-semibold text-primary transition-all border border-slate-200 shadow-sm";
+            b.innerHTML = `<span>${item}</span><button type="button" class="text-secondary hover:text-red-500"><span class="material-symbols-outlined text-[14px]">close</span></button>`;
+            b.querySelector('button').addEventListener('click', () => {
+                dynamicCourseList.splice(idx, 1);
+                renderBadges();
+            });
+            container.appendChild(b);
+        });
+    };
+
+    const handleCourseInputCommit = () => {
+        const input = document.getElementById('course-tag-input');
+        const val = input.value.trim().replace(/,$/, "");
+        if (val) {
+            if (!dynamicCourseList.some(c => c.toLowerCase() === val.toLowerCase())) {
+                dynamicCourseList.push(val.charAt(0).toUpperCase() + val.slice(1));
+                renderBadges();
+            }
+            input.value = "";
+        }
+    };
+
+    document.getElementById('course-tag-input').addEventListener('keydown', (e) => { if(e.key === 'Enter') { e.preventDefault(); handleCourseInputCommit(); } });
+    document.getElementById('course-tag-input').addEventListener('input', () => { if(document.getElementById('course-tag-input').value.endsWith(',')) handleCourseInputCommit(); });
+    document.getElementById('weekly-hours').addEventListener('input', (e) => { document.getElementById('hours-display').innerText = `${e.target.value} Saat`; });
+
+    // --- 2. AŞAMA PROFİL FORM SUBMIT ---
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const checkedGrade = document.querySelector('input[name="grade"]:checked')?.value || "1";
+        const selectedDept = document.getElementById('department').value;
+        const inputNo = document.getElementById('student-no').value || "";
+
+        if(currentUser.role === 'student') {
+            if(!inputNo || !selectedDept) {
+                alert("Öğrenci numarası ve Bölüm alanları zorunludur!");
+                return;
+            }
+        }
+
+        currentUser.full_name = document.getElementById('profile-full-name').value;
+        currentUser.studentNo = inputNo;
+        currentUser.department = selectedDept;
+        currentUser.courses = [...dynamicCourseList];
+        
+        if(currentUser.role === 'student') {
+            currentUser.grade = checkedGrade;
+        } else {
+            currentUser.weeklyHours = document.getElementById('weekly-hours').value;
+        }
+
+        if (isFirebaseReady) {
+            try {
+                await setDoc(doc(db, "users", currentUser.uid), { ...currentUser }, { merge: true });
+            } catch(err) { console.error("Firestore veri yazma hatası."); }
+        }
+
+        await fetchAllUsersAndMatch();
+        renderNotesContainer();
+        showPage('view-matching');
+    });
+
+    // --- VERİTABANINDAN KULLANICILARI ÇEKME VE MATCHER ---
+    const fetchAllUsersAndMatch = async () => {
+        if (isFirebaseReady) {
+            try {
+                const querySnapshot = await getDocs(collection(db, "users"));
+                allUsersFromDatabase = [];
+                querySnapshot.forEach((doc) => {
+                    if (doc.id !== currentUser.uid) {
+                        allUsersFromDatabase.push({ id: doc.id, ...doc.data() });
+                    }
+                });
+            } catch (e) { console.error(e); }
+        } else {
+            allUsersFromDatabase = [
+                { id: "p1", full_name: "Prof. Dr. Elif Çetin", role: "faculty", department: "Bilgisayar Mühendisliği", courses: ["Veri Yapıları", "Algoritmalar", "Bilgisayar Ağları"] },
+                { id: "p2", full_name: "Doç. Dr. Murat Yılmaz", role: "faculty", department: "İktisat", courses: ["Makroiktisat", "Matematik II"] },
+                { id: "p3", full_name: "Dr. Öğr. Üyesi Hakan Aydın", role: "faculty", department: "Bilgisayar Mühendisliği", courses: ["Veri Yapıları", "Yapay Zeka"] },
+                { id: "p4", full_name: "Selin Demir (Öğrenci)", role: "student", department: "Bilgisayar Mühendisliği", grade: "2", courses: ["Veri Yapıları", "Matematik II"] }
+            ];
+        }
+        calculateMatches();
+    };
+
+    const calculateMatches = () => {
+        currentCalculatedMatches = [];
+        allUsersFromDatabase.forEach(peer => {
+            if (!peer.courses || peer.id === currentUser.uid) return;
+            currentUser.courses.forEach(userCourse => {
+                if(peer.courses.includes(userCourse)) {
+                    let score = 70;
+                    if(currentUser.department === peer.department) score += 20;
+                    if(currentUser.role !== peer.role) { score += 10; } 
+                    else if(currentUser.role === 'faculty' && peer.role === 'faculty') { score += 5; }
+                    if(score > 100) score = 100;
+
+                    currentCalculatedMatches.push({
+                        userAName: currentUser.full_name || "Siz",
+                        userBName: peer.full_name,
+                        course: userCourse,
+                        score: score,
+                        peerId: peer.id,
+                        peerRole: peer.role
+                    });
+                }
+            });
+        });
+        renderMatchTable();
+    };
+
+    const renderMatchTable = () => {
+        const tbody = document.getElementById('match-table-body');
+        if(!tbody) return;
+
+        if(currentCalculatedMatches.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-10 text-center text-gray-400 italic">Kriterlerinize uygun aktif eşleşme bulunamadı.</td></tr>`;
+            document.getElementById('stat-pending').innerText = "0";
+            document.getElementById('stat-avg').innerText = "%0";
+            return;
+        }
+
+        tbody.innerHTML = "";
+        let total = 0;
+        currentCalculatedMatches.forEach(m => {
+            total += m.score;
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-slate-50 transition-colors text-sm text-primary font-medium";
+            
+            const roleBadge = m.peerRole === 'faculty' ? 
+                `<span class="ml-2 bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded font-bold">Akademisyen</span>` : 
+                `<span class="ml-2 bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded font-bold">Öğrenci</span>`;
+
+            tr.innerHTML = `
+                <td class="px-6 py-4">${m.userAName} <span class="text-xs text-gray-400">(Siz)</span></td>
+                <td class="px-6 py-4 flex items-center h-full">${m.userBName} ${roleBadge}</td>
+                <td class="px-6 py-4"><span class="bg-[#e0f2fe] text-[#0369a1] text-xs px-2.5 py-1 rounded-md font-bold">${m.course}</span></td>
+                <td class="px-6 py-4 text-emerald-600 font-bold">%${m.score}</td>
+                <td class="px-6 py-4 text-right">
+                    <button class="bg-primary-container text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-primary transition-all flex items-center gap-1 ml-auto shadow-sm trigger-chat-btn">
+                        <span class="material-symbols-outlined text-[14px]">chat</span> Sohbet Başlat
+                    </button>
+                </td>
+            `;
+            tr.querySelector('.trigger-chat-btn').addEventListener('click', () => {
+                startChatWithPartner(m.peerId, m.userBName, m.course);
+            });
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('stat-pending').innerText = currentCalculatedMatches.length.toString();
+        document.getElementById('stat-avg').innerText = `%${Math.round(total / currentCalculatedMatches.length)}`;
+    };
+
+    document.getElementById('recalculate-btn').addEventListener('click', async () => {
+        const icon = document.getElementById('sync-icon');
+        icon.classList.add('loading-spinner');
+        await fetchAllUsersAndMatch();
+        icon.classList.remove('loading-spinner');
+    });
+
+    // --- SOHBET MOTORU (LOKAL VE FIREBASE AKIŞLARI) ---
+    const startChatWithPartner = (id, name, course) => {
+        chatActivePartner = { id, name, course };
+        document.getElementById('chat-partner-name').innerText = `${name} - [${course}]`;
+        document.getElementById('chat-avatar').innerText = name.charAt(0);
+        
+        renderSidebarPeers();
+        showPage('view-chat');
+
+        if (unsubscribeChat) unsubscribeChat();
+
+        if (isFirebaseReady) {
+            const roomId = currentUser.uid < id ? `${currentUser.uid}_${id}` : `${id}_${currentUser.uid}`;
+            const chatQuery = query(collection(db, "chats", roomId, "messages"), orderBy("timestamp", "asc"));
+            
+            unsubscribeChat = onSnapshot(chatQuery, (snapshot) => {
+                const container = document.getElementById('chat-messages');
+                container.innerHTML = "";
+                
+                if(snapshot.empty) {
+                    container.innerHTML = `<div class="text-center text-slate-400 my-auto italic text-sm">Sohbeti başlatmak için ilk mesajınızı gönderin.</div>`;
+                    return;
+                }
+
+                snapshot.forEach((doc) => {
+                    renderSingleMessage(doc.data());
+                });
+                const scrollContainer = document.getElementById('chat-messages');
+                scrollContainer.scrollTop = scrollContainer.scrollHeight;
+            });
+        } else {
+            // İlk açılış hoş geldin mesajı
+            localMockMessages = [
+                { senderId: id, text: `Merhaba! Scholarly platformu üzerinden ortak dersimiz "${course}" hakkında eşleştik. Size nasıl yardımcı olabilirim?`, time: getFormattedTime() }
+            ];
+            refreshLocalChatUI();
+        }
+    };
+
+    const getFormattedTime = () => {
+        const d = new Date();
+        return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+    };
+
+    const renderSingleMessage = (mData) => {
+        const container = document.getElementById('chat-messages');
+        const isMe = mData.senderId === currentUser.uid;
+        const isSystem = mData.senderId === "system";
+        const bubble = document.createElement('div');
+        
+        if (isSystem) {
+            bubble.className = "max-w-[90%] mx-auto bg-amber-50 text-amber-900 border border-amber-200 text-xs rounded-xl p-3 text-center font-semibold shadow-xs";
+            bubble.innerHTML = `<p>${mData.text}</p>`;
+        } else {
+            bubble.className = `max-w-[70%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${isMe ? 'bg-primary-container text-white self-end rounded-tr-none' : 'bg-white text-primary self-start rounded-tl-none border border-outline-variant'}`;
+            bubble.innerHTML = `<p class="break-words">${mData.text}</p><span class="text-[9px] block text-right mt-1 opacity-60">${mData.time || ""}</span>`;
+        }
+        container.appendChild(bubble);
+    };
+
+    const refreshLocalChatUI = () => {
+        const container = document.getElementById('chat-messages');
+        container.innerHTML = "";
+        localMockMessages.forEach(m => renderSingleMessage(m));
+        container.scrollTop = container.scrollHeight;
+    };
+
+    const renderSidebarPeers = () => {
+        const container = document.getElementById('peer-list-container');
+        container.innerHTML = "";
+        if (chatActivePartner) {
+            const div = document.createElement('div');
+            div.className = "flex items-center gap-3 px-4 py-3.5 bg-secondary-container/40 border-r-4 border-r-primary-container cursor-pointer";
+            div.innerHTML = `
+                <div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs">${chatActivePartner.name.charAt(0)}</div>
+                <div class="flex-1 min-w-0"><h4 class="text-sm font-bold text-primary truncate">${chatActivePartner.name}</h4><p class="text-xs text-secondary truncate">${chatActivePartner.course} Odası</p></div>
+            `;
+            container.appendChild(div);
+        }
+    };
+
+    // --- MESAJ GÖNDERME VE ROBOT/CEVAP MOTORU (İSTEK 1 GÜNCELLENDİ) ---
+    document.getElementById('message-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('message-input');
+        if(!input.value.trim() || !chatActivePartner) return;
+
+        const timeStr = getFormattedTime();
+        const messageText = input.value.trim();
+        input.value = "";
+
+        if (isFirebaseReady) {
+            const roomId = currentUser.uid < chatActivePartner.id ? `${currentUser.uid}_${chatActivePartner.id}` : `${chatActivePartner.id}_${currentUser.uid}`;
+            await addDoc(collection(db, "chats", roomId, "messages"), {
+                senderId: currentUser.uid,
+                text: messageText,
+                time: timeStr,
+                timestamp: new Date()
+            });
+        } else {
+            // 1. Kendi Yazdığın Mesajı Ekle
+            localMockMessages.push({
+                senderId: currentUser.uid,
+                text: messageText,
+                time: timeStr
+            });
+            refreshLocalChatUI();
+
+            // 2. Karşı Tarafın Otomatik Yanıt Verme Simülasyonu (Bot Mekanizması)
+            setTimeout(() => {
+                let botReply = "Harika bir soru! Bu konuyu en kısa sürede detaylıca konuşalım ve bir çalışma planı yapalım.";
+                
+                // Gönderilen mesaja göre akıllı mini anahtar kelime eşleşmeleri
+                const txtLower = messageText.toLowerCase();
+                if (txtLower.includes("merhaba") || txtLower.includes("selam")) {
+                    botReply = `Merhaba! Mesajınız için teşekkürler. Ortak ilgilendiğimiz "${chatActivePartner.course}" dersi üzerine konuşmak için sabırsızlanıyorum.`;
+                } else if (txtLower.includes("randevu") || txtLower.includes("görüşme") || txtLower.includes("saat")) {
+                    botReply = "Sağ üst köşedeki 'Randevu Planla' butonunu kullanarak kütüphane veya online için bana istek gönderebilirsiniz, onaylayacağım.";
+                } else if (txtLower.includes("not") || txtLower.includes("kaynak") || txtLower.includes("pdf")) {
+                    botReply = "Bu derse dair bazı dökümanları ve özet notları 'Ders Notu Havuzu' sekmesine de yükledim, oradan indirebilirsiniz!";
+                } else if (txtLower.includes("sınav") || txtLower.includes("vize") || txtLower.includes("proje")) {
+                    botReply = "Sınav ve proje hazırlıkları için kesinlikle bir araya gelmeliyiz. Hafta içi kütüphanede buluşabiliriz.";
+                }
+
+                localMockMessages.push({
+                    senderId: chatActivePartner.id,
+                    text: botReply,
+                    time: getFormattedTime()
+                });
+                refreshLocalChatUI();
+            }, 1000); // 1 saniye sonra karşı taraf yazmış gibi cevap gelir
+        }
+    });
+
+    // --- DERS NOTLARI YÖNETİMİ ---
+    const renderNotesContainer = async () => {
+        const container = document.getElementById('notes-grid-container');
+        if(!container) return;
+        container.innerHTML = "";
+
+        let currentNotes = [];
+        if (isFirebaseReady) {
+            try {
+                const snapshot = await getDocs(collection(db, "notes"));
+                snapshot.forEach(doc => {
+                    currentNotes.push({ id: doc.id, ...doc.data() });
+                });
+            } catch(e) { console.error(e); }
+        } else {
+            currentNotes = [...localMockNotes];
+        }
+
+        if(currentNotes.length === 0) {
+            container.innerHTML = `<div class="col-span-full text-center text-gray-400 italic py-12">Havuzda henüz ders notu bulunmuyor. İlk notu siz yükleyin!</div>`;
+            return;
+        }
+
+        currentNotes.forEach(note => {
+            const card = document.createElement('div');
+            card.className = "bg-white border border-outline-variant rounded-xl p-5 shadow-sm relative flex flex-col justify-between hover:border-primary-container transition-all";
+            card.innerHTML = `
+                <div>
+                    <span class="bg-secondary-container text-primary-container text-[11px] px-2.5 py-1 rounded font-bold uppercase tracking-wide">${note.course}</span>
+                    <h3 class="font-bold text-base text-primary mt-3">${note.title}</h3>
+                    <p class="text-xs text-secondary mt-1 flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[14px]">person</span> Paylaşan: ${note.sender}
+                    </p>
+                </div>
+                <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <a href="${note.link}" target="_blank" class="text-blue-700 text-xs font-bold hover:underline flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[16px]">download</span> Dokümanı İndir
+                    </a>
+                    <button class="text-slate-400 hover:text-red-500 transition-colors delete-note-trigger">
+                        <span class="material-symbols-outlined text-[18px]">delete</span>
+                    </button>
+                </div>
+            `;
+
+            card.querySelector('.delete-note-trigger').addEventListener('click', async () => {
+                if (confirm('Bu ders notunu silmek istediğinize emin misiniz?')) {
+                    if (isFirebaseReady) {
+                        await deleteDoc(doc(db, "notes", note.id));
+                    } else {
+                        localMockNotes = localMockNotes.filter(n => n.id !== note.id);
+                    }
+                    renderNotesContainer();
+                }
+            });
+
+            container.appendChild(card);
+        });
+    };
+
+    document.getElementById('add-note-btn').addEventListener('click', () => document.getElementById('note-modal').classList.remove('hidden'));
+    document.getElementById('note-modal-close-btn').addEventListener('click', () => document.getElementById('note-modal').classList.add('hidden'));
+    
+    document.getElementById('note-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const courseName = document.getElementById('note-course-name').value.trim();
+        const titleText = document.getElementById('note-title').value.trim();
+        const linkUrl = document.getElementById('note-link').value.trim();
+
+        const newNoteData = {
+            course: courseName,
+            title: titleText,
+            link: linkUrl,
+            sender: currentUser.full_name || "Anonim Üye",
+            timestamp: new Date()
+        };
+
+        if (isFirebaseReady) {
+            await addDoc(collection(db, "notes"), newNoteData);
+        } else {
+            localMockNotes.push({ id: "note_" + Math.random().toString(36).substr(2, 4), ...newNoteData });
+        }
+
+        document.getElementById('note-form').reset();
+        document.getElementById('note-modal').classList.add('hidden');
+        renderNotesContainer();
+    });
+
+    // --- MODAL & RANDEVU PLANLAMA ---
+    document.getElementById('modal-open-btn').addEventListener('click', () => document.getElementById('appointment-modal').classList.remove('hidden'));
+    document.getElementById('modal-close-btn').addEventListener('click', () => document.getElementById('appointment-modal').classList.add('hidden'));
+    
+    document.getElementById('appointment-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if(!chatActivePartner) return;
+
+        const dateVal = document.getElementById('app-date').value;
+        const timeVal = document.getElementById('app-time').value;
+        const locVal = document.getElementById('app-location').value;
+        const systemText = `🗓️ Çalışma Takvimi Oluşturuldu:\nTarih: ${dateVal} saat ${timeVal} için konum "${locVal}" olarak sisteme işlendi.`;
+
+        if (isFirebaseReady) {
+            const roomId = currentUser.uid < chatActivePartner.id ? `${currentUser.uid}_${chatActivePartner.id}` : `${chatActivePartner.id}_${currentUser.uid}`;
+            await addDoc(collection(db, "appointments"), {
+                creatorId: currentUser.uid,
+                partnerId: chatActivePartner.id,
+                date: dateVal,
+                time: timeVal,
+                location: locVal,
+                timestamp: new Date()
+            });
+            await addDoc(collection(db, "chats", roomId, "messages"), { senderId: "system", text: systemText, timestamp: new Date() });
+        } else {
+            localMockMessages.push({ senderId: "system", text: systemText });
+            refreshLocalChatUI();
+        }
+
+        document.getElementById('appointment-modal').classList.add('hidden');
+    });
+
+    // --- MENÜ VE SEKME TETİKLEYİCİLERİ ---
+    const handleMenuNavigation = (targetView) => {
+        if (targetView === 'matching') {
+            document.getElementById('menu-match-trigger').className = "flex items-center gap-4 px-4 py-3 bg-secondary-container text-primary font-semibold rounded-xl cursor-pointer";
+            showPage('view-matching');
+        } else if (targetView === 'notes') {
+            document.getElementById('menu-notes-trigger-2').className = "flex items-center gap-4 px-4 py-3 bg-secondary-container text-primary font-semibold rounded-xl cursor-pointer";
+            renderNotesContainer();
+            showPage('view-notes');
+        } else if (targetView === 'chat') {
+            renderSidebarPeers();
+            showPage('view-chat');
+        }
+    };
+
+    document.getElementById('menu-match-trigger').addEventListener('click', () => handleMenuNavigation('matching'));
+    document.getElementById('menu-match-trigger-2').addEventListener('click', () => handleMenuNavigation('matching'));
+    document.getElementById('menu-notes-trigger').addEventListener('click', () => handleMenuNavigation('notes'));
+    document.getElementById('menu-notes-trigger-2').addEventListener('click', () => handleMenuNavigation('notes'));
+    document.getElementById('menu-chat-trigger').addEventListener('click', () => handleMenuNavigation('chat'));
+    document.getElementById('menu-chat-trigger-2').addEventListener('click', () => handleMenuNavigation('chat'));
+</script>
+</body>
+</html>
